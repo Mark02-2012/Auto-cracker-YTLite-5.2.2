@@ -60,11 +60,9 @@ jobs:
       - name: Build YTLite 5.2.2 package (rootless)
         run: |
           mkdir -p ytplus_rootless/DEBIAN
-          # Notare il prefisso var/jb per l'ambiente rootless
           mkdir -p "ytplus_rootless/var/jb/Library/MobileSubstrate/DynamicLibraries"
           mkdir -p "ytplus_rootless/var/jb/Library/Application Support"
 
-          # Visto che i file originali sono stati spostati in ytplus, li copiamo da lì
           cp ytplus/Library/MobileSubstrate/DynamicLibraries/YTLite.dylib ytplus_rootless/var/jb/Library/MobileSubstrate/DynamicLibraries/
           cp -r "ytplus/Library/Application Support/YTLite.bundle" "ytplus_rootless/var/jb/Library/Application Support/"
 
