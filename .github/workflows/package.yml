@@ -1,11 +1,11 @@
-name: Generate deb package
+name: Generate deb packages (rootful and rootless)
 
 on:
   workflow_dispatch:
   
 jobs:
   generate-deb:
-    name: generate deb
+    name: generate debs
     runs-on: macos-latest
 
     steps:
@@ -24,7 +24,7 @@ jobs:
            unzip -q YTLite.bundle.zip
            rm YTLite.bundle.zip
 
-      - name: Build YTLite 5.2.2 package (arm)
+      - name: Build YTLite 5.2.2 package (rootful)
         run: |
           mkdir -p ytplus/DEBIAN
           mkdir -p ytplus/Library/MobileSubstrate/DynamicLibraries
@@ -51,16 +51,51 @@ jobs:
           SileoDepiction: https://raw.githubusercontent.com/dayanch96/icons/main/ytlite.json
           EOF
 
-          dpkg-deb --build ytplus ytlite.deb
+          dpkg-deb --build ytplus com.dvntm.ytlite_5.2.2_cracked_iphoneos-arm.deb
           
           test -f ytplus/Library/MobileSubstrate/DynamicLibraries/YTLite.dylib
           test -f ytplus/Library/MobileSubstrate/DynamicLibraries/YTLite.plist
           test -d "ytplus/Library/Application Support/YTLite.bundle"
 
+      - name: Build YTLite 5.2.2 package (rootless)
+        run: |
+          mkdir -p ytplus_rootless/DEBIAN
+          # Notare il prefisso var/jb per l'ambiente rootless
+          mkdir -p "ytplus_rootless/var/jb/Library/MobileSubstrate/DynamicLibraries"
+          mkdir -p "ytplus_rootless/var/jb/Library/Application Support"
+
+          # Visto che i file originali sono stati spostati in ytplus, li copiamo da lì
+          cp ytplus/Library/MobileSubstrate/DynamicLibraries/YTLite.dylib ytplus_rootless/var/jb/Library/MobileSubstrate/DynamicLibraries/
+          cp -r "ytplus/Library/Application Support/YTLite.bundle" "ytplus_rootless/var/jb/Library/Application Support/"
+
+          wget "https://raw.githubusercontent.com/dayanch96/YTLite/main/YTLite.plist" \
+            --no-verbose \
+            -O ytplus_rootless/var/jb/Library/MobileSubstrate/DynamicLibraries/YTLite.plist
+
+          cat > ytplus_rootless/DEBIAN/control <<EOF
+          Package: com.dvntm.ytlite
+          Name: YTLite (rootless)
+          Depends: mobilesubstrate
+          Version: 0.0.1
+          Architecture: iphoneos-arm64
+          Description: Lightweight YouTube Enhancer
+          Maintainer: dvntm
+          Author: dvntm
+          Section: Tweaks
+          Icon: https://raw.githubusercontent.com/dayanch96/icons/main/ytlite.png
+          SileoDepiction: https://raw.githubusercontent.com/dayanch96/icons/main/ytlite.json
+          EOF
+
+          dpkg-deb --build ytplus_rootless com.dvntm.ytlite_5.2.2_cracked_iphoneos-arm64.deb
+
+          test -f ytplus_rootless/var/jb/Library/MobileSubstrate/DynamicLibraries/YTLite.dylib
+          test -f ytplus_rootless/var/jb/Library/MobileSubstrate/DynamicLibraries/YTLite.plist
+          test -d "ytplus_rootless/var/jb/Library/Application Support/YTLite.bundle"
+
       - name: Upload built debs as artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: built-deb
+          name: built-debs
           path: |
             *.deb
           if-no-files-found: ignore
